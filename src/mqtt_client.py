@@ -285,16 +285,23 @@ class MqttClient:
 
             try:
                 if topic.endswith("/command"):
-                    command = payload.strip().lower()
-                    logger.info("Command received: %s for %s", command, device_id)
-                    await command_handler.send_command(device_id, command)
+                    stripped = payload.strip()
+                    if stripped.startswith("{"):
+                        logger.info("send_command received for %s", device_id)
+                        await MqttClient._handle_send_command(
+                            command_handler, device_id, stripped, devices,
+                        )
+                    else:
+                        command = stripped.lower()
+                        logger.info("Command received: %s for %s", command, device_id)
+                        await command_handler.send_command(device_id, command)
                 elif topic.endswith("/set_fan_speed"):
                     speed = payload.strip().lower()
                     logger.info("Fan speed received: %s for %s", speed, device_id)
                     await command_handler.set_fan_speed(device_id, speed)
                 elif topic.endswith("/send_command"):
                     logger.info("send_command received for %s", device_id)
-                    await self._handle_send_command(
+                    await MqttClient._handle_send_command(
                         command_handler, device_id, payload, devices,
                     )
                 if command_event is not None:
